@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的心情随手记</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920&q=80') center/cover no-repeat fixed;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            padding: 40px;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            text-align: center;
+            color: #4a5568;
+            margin-bottom: 30px;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .input-area {
+            margin-bottom: 20px;
+        }
+
+        .mood-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 100px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            font-family: inherit;
+        }
+
+        .mood-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+        }
+
+        .mood-input::placeholder {
+            color: #a0aec0;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .save-btn:active {
+            transform: translateY(0);
+        }
+
+        .mood-list {
+            margin-top: 30px;
+        }
+
+        .mood-list h2 {
+            color: #4a5568;
+            font-size: 20px;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .mood-item {
+            background: linear-gradient(135deg, #f6f8fb 0%, #f0f4f8 100%);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            position: relative;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .mood-text {
+            color: #2d3748;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .mood-time {
+            color: #a0aec0;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .empty-tip {
+            text-align: center;
+            color: #a0aec0;
+            padding: 30px;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>我的心情随手记</h1>
+            <div class="input-area">
+                <textarea class="mood-input" id="moodInput" placeholder="今天心情怎么样？写下你的感受吧..."></textarea>
+            </div>
+            <button class="save-btn" id="saveBtn">保存心情</button>
+            <div class="mood-list">
+                <h2>心情记录</h2>
+                <div id="moodListContent">
+                    <p class="empty-tip">还没有记录，快来写下你的第一条心情吧~</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const moodInput = document.getElementById('moodInput');
+        const saveBtn = document.getElementById('saveBtn');
+        const moodListContent = document.getElementById('moodListContent');
+
+        let moods = JSON.parse(localStorage.getItem('moods')) || [];
+
+        function formatTime(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hours}:${minutes}`;
+        }
+
+        function renderMoods() {
+            if (moods.length === 0) {
+                moodListContent.innerHTML = '<p class="empty-tip">还没有记录，快来写下你的第一条心情吧~</p>';
+                return;
+            }
+
+            moodListContent.innerHTML = moods.map(mood => `
+                <div class="mood-item">
+                    <div class="mood-text">${escapeHtml(mood.text)}</div>
+                    <div class="mood-time">${mood.time}</div>
+                </div>
+            `).reverse().join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function saveMood() {
+            const text = moodInput.value.trim();
+            if (!text) {
+                alert('请输入心情内容~');
+                return;
+            }
+
+            const mood = {
+                text: text,
+                time: formatTime(new Date())
+            };
+
+            moods.push(mood);
+            localStorage.setItem('moods', JSON.stringify(moods));
+            moodInput.value = '';
+            renderMoods();
+        }
+
+        saveBtn.addEventListener('click', saveMood);
+
+        moodInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                saveMood();
+            }
+        });
+
+        renderMoods();
+    </script>
+</body>
+</html>
